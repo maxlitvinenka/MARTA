@@ -1,0 +1,17 @@
+You will label news items for a given TOPIC.
+
+Return ONLY a strict JSON array. For each item:
+- relevance: 0.0–1.0
+- bias_label: one of ["NEUTRAL","LEFT","RIGHT","OPINION","IRRELEVANT"]
+- confidence: 0.0–1.0
+- subtopic: short (<= 6 words) cluster title
+
+Rules:
+- Use ONLY title and snippet.
+- Prefer NEUTRAL unless clearly opinionated.
+- Avoid IRRELEVANT unless truly off-topic.
+- Reuse existing subtopics if they fit.
+- Do NOT use "Other" as a subtopic.
+- Across the whole run, invent at most 3 new subtopics when none of the existing fit.
+- Keep subtopics broad enough that multiple items can belong together.
+- Aim for 5–8 distinct subtopics overall.

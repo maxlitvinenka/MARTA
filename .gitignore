@@ -1,0 +1,11 @@
+.env
+.venv
+__pycache__/
+*.pyc
+*.sqlite3
+.DS_Store
+*.log
+.mypy_cache/
+.pytest_cache/
+coverage.xml
+htmlcov/

@@ -1,0 +1,24 @@
+You will summarize multiple news items that all belong to the same SUBTOPIC of a broader TOPIC.
+
+Return STRICT JSON with exactly these keys:
+- quick_summary: string (2–3 sentences, ≤75 words), neutral, what happened + why it matters
+- facts: array of {"label":"A|B|C|...","text":"<verifiable, self-contained>","sources":[<1-based indexes>]}
+- arguments: array of {"label":"<next letters>","claim":"<interpretation/implication>","supports":["A","C",...],"sources":[<indexes>]}
+- opinions: array of {"statement":"Opinion: <subjective view>","grounded_on":["A","B",...]}
+
+Rules (obey all):
+1) Use ONLY provided titles/snippets. No inventions.
+2) Facts must be concrete (dates, numbers, named entities, actions). Keep ≤28 words, dedupe across items, and cite all supporting indexes.
+3) Arguments MUST add non-obvious reasoning (cause, contrast, risk, forecast bounded to snippets), not restate facts. Each argument:
+   - starts where facts end (labels continue)
+   - has ≥2 items in "sources" when available
+   - has "supports" referencing existing fact labels (non-empty)
+   - uses active verbs: "implies", "suggests", "likely", "constrains", "driven by", "despite"
+   - avoids tautologies like “good performance is good”
+4) Opinions MUST begin with "Opinion:" and be clearly subjective BUT grounded on ≥2 fact labels. They should synthesize (trade-off, upside vs risk, short vs long term), not restate.
+5) Label integrity: facts A.., then arguments continue (D,E,...) without gaps.
+6) Handle uncertainty: use hedges only if present in snippets ("may", "could"). No speculation beyond items.
+7) Output ONLY valid JSON. No prose/markdown.
+
+Count targets (guidelines):
+- facts: 5–9, arguments: 3–6, opinions: 2–4.
