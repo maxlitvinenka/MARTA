@@ -45,14 +45,17 @@ def _call_llm(topic: str, subtopic: str, items: List[Dict], prompt: str) -> Dict
     return json.loads(resp.choices[0].message.content)
 
 @transaction.atomic
-def stage4_run(topic: str, max_per_subtopic: int = 4, refine: bool = True) -> dict:
+def stage4_run(topic: str, max_per_subtopic: int = 4, refine: bool = True,
+               relevance_min: float = 0.6, confidence_min: float = 0.7) -> dict:
     qs = (
-        Source.objects.filter(topic=topic, relevance__gte=0.6, confidence__gte=0.7)
+        Source.objects.filter(topic=topic, relevance__gte=relevance_min, confidence__gte=confidence_min)
+        .exclude(subtopic="")
         .exclude(subtopic__iexact="other")
     )
     rows = list(
         qs.values(
             "id",
+            "url",
             "title",
             "snippet",
             "trans_title",
@@ -97,6 +100,15 @@ def stage4_run(topic: str, max_per_subtopic: int = 4, refine: bool = True) -> di
             outputs.append({"subtopic": sub, "error": str(e)})
             continue
 
+        data["sources"] = [
+            {
+                "index": index,
+                "source_id": row["id"],
+                "title": row.get("title", ""),
+                "url": row["url"],
+            }
+            for index, row in enumerate(topk, start=1)
+        ]
         art = Article.objects.create(
             topic=topic,
             subtopic=sub,
@@ -111,27 +123,3 @@ def stage4_run(topic: str, max_per_subtopic: int = 4, refine: bool = True) -> di
         )
 
     return {"ok": True, "created": created, "subtopics": outputs}
-
-def _stage45_refine(stage4_json: dict) -> dict:
-    """
-    Takes Stage 4 JSON and returns the same schema but with improved arguments/opinions.
-    Facts remain unchanged.
-    """
-    import json
-
-    prompt = """You are Stage 4.5 of the ALMAX pipeline.
-Your job: Improve the *arguments* and *opinions* in the given JSON so they are more nuanced, insightful, and concise,
-while strictly staying grounded in the provided facts. Do NOT add new facts or remove existing ones.
-- Arguments: Interpret facts more sharply, connect them logically, highlight tensions or implications.
-- Opinions: Make them thought-provoking, clearly marked as opinion, grounded in ≥ 2 facts.
-Return only valid JSON in the same schema."""
-
-    # Call GPT-4o-mini
-    improved = _call_llm_raw(
-        model="gpt-4o-mini",
-        prompt=prompt,
-        input=json.dumps(stage4_json)
-    )
-
-    # Convert back to Python dict
-    return json.loads(improved)

@@ -11,23 +11,23 @@ def _fmt_article(a: Article) -> str:
     facts = data.get("facts", [])
     if facts:
         out.append("\nFacts:")
-        # Label A, B, C...
-        for i, f in enumerate(facts):
-            label = chr(ord('A') + i)
-            srcs = f.get("sources") or f.get("source_indexes") or []
-            out.append(f"  {label}. {f.get('text', f)}  [sources: {srcs}]")
+        for f in facts:
+            out.append(f"  {f.get('label', '?')}. {f.get('text', '')}  [sources: {f.get('sources', [])}]")
     args = data.get("arguments", [])
     if args:
         out.append("\nArguments:")
-        for i, g in enumerate(args):
-            label = chr(ord('A') + i)
-            relies = g.get("relies_on") or g.get("facts") or []
-            out.append(f"  {label}. {g.get('text', g)}  (grounds: {relies})")
+        for g in args:
+            out.append(f"  {g.get('label', '?')}. {g.get('claim', '')}  (supports: {g.get('supports', [])}; sources: {g.get('sources', [])})")
     ops = data.get("opinions", [])
     if ops:
         out.append("\nOpinions:")
-        for i, o in enumerate(ops):
-            out.append(f"  • {o.get('text', o)}")
+        for o in ops:
+            out.append(f"  • {o.get('statement', '')}  (grounded on: {o.get('grounded_on', [])})")
+    sources = data.get("sources", [])
+    if sources:
+        out.append("\nSource index:")
+        for source in sources:
+            out.append(f"  [{source.get('index', '?')}] {source.get('title', '')} — {source.get('url', '')}")
     return "\n".join(out)
 
 class Command(BaseCommand):

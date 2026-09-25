@@ -31,10 +31,20 @@ class Migration(migrations.Migration):
             name='ref_id',
             field=models.IntegerField(db_index=True),
         ),
-        migrations.AlterField(
-            model_name='embedding',
-            name='vector',
-            field=models.BinaryField(),
+        migrations.SeparateDatabaseAndState(
+            database_operations=[
+                migrations.RunSQL(
+                    sql='ALTER TABLE core_embedding ALTER COLUMN vector TYPE bytea USING vector::text::bytea',
+                    reverse_sql=None,
+                ),
+            ],
+            state_operations=[
+                migrations.AlterField(
+                    model_name='embedding',
+                    name='vector',
+                    field=models.BinaryField(),
+                ),
+            ],
         ),
         migrations.AlterField(
             model_name='jobrun',
@@ -66,10 +76,20 @@ class Migration(migrations.Migration):
             name='tau_threshold',
             field=models.FloatField(default=0.0),
         ),
-        migrations.AlterField(
-            model_name='truthvector',
-            name='vector',
-            field=models.BinaryField(),
+        migrations.SeparateDatabaseAndState(
+            database_operations=[
+                migrations.RunSQL(
+                    sql='ALTER TABLE core_truthvector ALTER COLUMN vector TYPE bytea USING vector::text::bytea',
+                    reverse_sql=None,
+                ),
+            ],
+            state_operations=[
+                migrations.AlterField(
+                    model_name='truthvector',
+                    name='vector',
+                    field=models.BinaryField(),
+                ),
+            ],
         ),
         migrations.AlterUniqueTogether(
             name='truthvector',

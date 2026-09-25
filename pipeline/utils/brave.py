@@ -14,7 +14,7 @@ def _headers():
         "Brave-API-Key": BRAVE_KEY,
         "X-Subscription-Token": BRAVE_KEY,
         "Accept": "application/json",
-        "User-Agent": "almax/0.1",
+        "User-Agent": "marta/0.1",
     }
 
 def search_news(query: str, count: int = 30, timeout=15.0):

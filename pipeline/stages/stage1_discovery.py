@@ -6,8 +6,7 @@ from pipeline.utils.dedup import simhash_value, is_near_duplicate
 from core.models import Source
 
 def discover_sources(topic: str, max_hits: int = 40) -> List[Dict]:
-    q = f'{topic} site:news'  # keep search space newsy; adjust later
-    raw = search_news(q, count=max_hits)
+    raw = search_news(topic, count=max_hits)
     # Basic clean + prune obvious empties
     cleaned = []
     for r in raw:
@@ -38,7 +37,7 @@ def persist_sources(topic: str, items: List[Dict]) -> int:
     for it in items:
         url = it["url"]
         try:
-            Source.objects.get_or_create(
+            _, was_created = Source.objects.get_or_create(
                 url=url,
                 defaults={
                     "title": it.get("title", "")[:500],
@@ -48,7 +47,7 @@ def persist_sources(topic: str, items: List[Dict]) -> int:
                     "topic": topic, 
                 },
             )
-            created += 1
+            created += int(was_created)
         except Exception:
             continue
     return created
