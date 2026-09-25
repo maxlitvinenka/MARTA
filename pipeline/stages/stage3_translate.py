@@ -5,7 +5,7 @@ from pipeline.utils.translate import translate_to_en
 
 @transaction.atomic
 def stage3_run(topic: str) -> dict:
-    qs = Source.objects.filter(topic=topic)
+    qs = Source.objects.filter(topic=topic).exclude(subtopic="")
     items = list(qs.values("id","title","snippet","original_language","is_translated","trans_title","trans_snippet"))
     if not items:
         return {"ok": False, "error": f"No sources for topic='{topic}'"}

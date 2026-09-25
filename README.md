@@ -1,8 +1,21 @@
-# M.A.R.T.A.
+# M.A.R.T.A. — Modular Algorithm for Real-Time Thought Alignment
 
-**Modular Algorithm for Real-Time Thought Alignment** is a research prototype for turning an on-demand news search into structured, source-linked topic briefs. It discovers articles, groups related coverage, translates non-English snippets, and generates a summary that keeps facts, interpretations, and opinions in separate fields.
+**Information technology system · Independent project · Summer 2025**
 
-The current implementation is a Django management-command pipeline. It works from search-result **titles and snippets**, not full article text. Its relevance and bias labels are model judgments, not verified ground truth.
+I built M.A.R.T.A. to turn fragmented news-search results into a consistent, reviewable information product. Given a topic, the system collects coverage, removes near-duplicates, assesses relevance, groups related reports, translates non-English material, and generates a brief for each subtopic. Each brief separates **reported facts**, **reasoned arguments**, and **explicit opinions**, with an index back to the source URLs.
+
+The engineering problem is data integration as much as summarization: turn inconsistent external inputs into structured records while preserving enough provenance for a person to inspect the result. “Real-Time” refers to on-demand retrieval of current search results; M.A.R.T.A. is a command-line prototype, not a continuously running service.
+
+## System at a glance
+
+| Layer | Implementation |
+| --- | --- |
+| Input | Topic query and live Brave News Search results |
+| Processing | Text normalization, SimHash deduplication, relevance and subtopic labeling, language detection, translation, summarization |
+| Data model | PostgreSQL records for retrieved sources and structured subtopic briefs |
+| Review surface | Django commands that show a brief's facts, arguments, opinions, and source URLs |
+
+This project works from search-result **titles and snippets**, not full article text. Relevance, confidence, and bias labels are model judgments rather than verified ground truth.
 
 ## How it works
 
@@ -18,6 +31,13 @@ Topic
 ```
 
 The output for each subtopic has a short summary plus separate `facts`, `arguments`, and `opinions` arrays. Facts cite the 1-based positions of the snippets supplied to the summarizer; each saved article includes an index that maps those positions back to source URLs. Arguments reference fact labels. The refinement pass validates the JSON shape and restores the original facts before saving its result.
+
+## Engineering choices
+
+- **Modular stages:** discovery, labeling, translation, summarization, and refinement can be inspected separately. Thresholds and subtopic limits are configurable from the command line.
+- **Traceable output:** source IDs and URLs are stored with each brief so the numbered citations can be followed back to retrieved material.
+- **Separated claim types:** the output schema keeps evidence, interpretation, and opinion distinct. The refinement step is constrained to arguments and opinions and preserves the original facts.
+- **Persistent workflow:** PostgreSQL stores inputs and generated briefs; command output reports the counts and article IDs produced at each stage.
 
 ## Quick start
 
@@ -57,6 +77,12 @@ python manage.py show_article --id 1
 ```
 
 `run_topic` prints a JSON report for each stage, including source counts and saved article IDs. Use `--help` to see the controls for relevance, confidence, subtopic counts, batch size, and `--no-refine`.
+
+To run the local tests without making external API calls:
+
+```bash
+python manage.py test pipeline
+```
 
 ## Repository map
 

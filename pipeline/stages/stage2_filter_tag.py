@@ -5,9 +5,6 @@ from openai import OpenAI
 from django.db import transaction
 from core.models import Source
 
-# OpenAI client (reads OPENAI_API_KEY from .env via python-dotenv in settings)
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY", "").strip())
-
 # diversity & size targets
 TARGET_MIN_SUBTOPICS = 4
 TARGET_MAX_SUBTOPICS = 7
@@ -36,7 +33,10 @@ def _build_messages(topic: str, batch: list[dict], prompt_text: str, existing: l
     ]
 
 def _call_gpt(messages):
-    # Use a fast, cheap model for labeling. If you prefer 3.5, swap the model name.
+    api_key = os.getenv("OPENAI_API_KEY", "").strip()
+    if not api_key:
+        raise RuntimeError("Missing OPENAI_API_KEY")
+    client = OpenAI(api_key=api_key)
     resp = client.chat.completions.create(
         model="gpt-4o-mini",
         messages=messages,
@@ -84,16 +84,22 @@ def stage2_run(
     kept: list[int] = []
     label_members: dict[str, list[int]] = {}
     existing_labels: list[str] = []
+    relevance_by_id: dict[int, float] = {}
+    score_by_id: dict[int, float] = {}
 
     total_batches = (len(items) + batch_size - 1) // batch_size
     for i, batch in enumerate(_chunk(items, batch_size), start=1):
         print(f"[stage2] labeling batch {i} of {total_batches}…")
         msgs = _build_messages(topic, batch, prompt_text, existing_labels)
         labels = _call_gpt(msgs)
+        if not isinstance(labels, list) or len(labels) != len(batch) or not all(isinstance(lab, dict) for lab in labels):
+            raise ValueError(f"Stage 2 returned invalid labels for batch {i}")
 
         for src, lab in zip(batch, labels):
             rel = float(lab.get("relevance", 0.0))
             conf = float(lab.get("confidence", 0.0))
+            relevance_by_id[src["id"]] = rel
+            score_by_id[src["id"]] = rel * conf
             bias = (lab.get("bias_label") or "").strip().upper()
             sub  = (lab.get("subtopic") or "").strip()
 
@@ -148,7 +154,7 @@ def stage2_run(
 
     # --- ensure min cluster size (2+) and reassign singles intelligently ---
     def avg_rel(ids: list[int]) -> float:
-        vals = [next((it["relevance"] for it in items if it["id"] == _id), 0.0) for _id in ids]
+        vals = [relevance_by_id.get(_id, 0.0) for _id in ids]
         return sum(vals)/len(vals) if vals else 0.0
 
     # identify big labels
@@ -170,7 +176,7 @@ def stage2_run(
 
     # --- cap per-subtopic at max_per_subtopic, keep top by (relevance * confidence) ---
     # build id->(rel*conf) map
-    score_map = {it["id"]: (float(it["relevance"]) * float(it["confidence"])) for it in items}
+    score_map = score_by_id
     for L, ids in list(label_members.items()):
         if len(ids) > max_per_subtopic:
             ids_sorted = sorted(ids, key=lambda _id: score_map.get(_id, 0.0), reverse=True)
@@ -190,7 +196,8 @@ def stage2_run(
             break
     label_members = trimmed
 
-    # persist final subtopic names (after merges & caps)
+    # Only final survivors should be eligible for Stage 4.
+    Source.objects.filter(topic=topic).update(subtopic="")
     for L, ids in label_members.items():
         Source.objects.filter(id__in=ids).update(subtopic=L)
 

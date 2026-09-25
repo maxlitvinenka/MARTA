@@ -1,6 +1,6 @@
 You will label news items for a given TOPIC.
 
-Return ONLY a strict JSON array. For each item:
+Return ONLY a JSON object with an "items" array. Include exactly one result for each input item, in the same order. For each result:
 - relevance: 0.0–1.0
 - bias_label: one of ["NEUTRAL","LEFT","RIGHT","OPINION","IRRELEVANT"]
 - confidence: 0.0–1.0
