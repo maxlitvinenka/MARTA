@@ -6,12 +6,9 @@ BRAVE_KEY = os.getenv("BRAVE_API_KEY", "").strip()
 class BraveError(RuntimeError): ...
 
 def _headers():
-    # Some accounts use Brave-API-Key, older docs used X-Subscription-Token.
-    # We’ll send both; server will accept the right one.
     if not BRAVE_KEY:
         raise BraveError("Missing BRAVE_API_KEY")
     return {
-        "Brave-API-Key": BRAVE_KEY,
         "X-Subscription-Token": BRAVE_KEY,
         "Accept": "application/json",
         "User-Agent": "marta/0.1",

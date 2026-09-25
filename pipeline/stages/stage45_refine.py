@@ -2,8 +2,6 @@ import os, json, re
 from typing import List, Dict
 from openai import OpenAI
 
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY","").strip())
-
 def _load_prompt():
     here = os.path.dirname(__file__)
     path = os.path.abspath(os.path.join(here, "..", "prompts", "refine_ao_v1.txt"))
@@ -61,8 +59,10 @@ def refine_ao(topic: str, subtopic: str, items_json: List[Dict], data: dict,
     Refine ONLY arguments/opinions; do not alter facts or quick_summary.
     Returns refined JSON (or original if model/errors).
     """
-    if not client:
+    api_key = os.getenv("OPENAI_API_KEY", "").strip()
+    if not api_key:
         return data
+    client = OpenAI(api_key=api_key)
 
     prompt = _load_prompt()
     sys = "You are a precise editor. Output strictly valid JSON."
@@ -89,6 +89,7 @@ def refine_ao(topic: str, subtopic: str, items_json: List[Dict], data: dict,
     if errs:
         return data
 
-    # Keep facts identical (belt-and-suspenders)
+    # Keep the original evidence and summary unchanged.
     refined["facts"] = data.get("facts", [])
+    refined["quick_summary"] = data.get("quick_summary", "")
     return refined

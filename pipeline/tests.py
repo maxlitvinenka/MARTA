@@ -1,4 +1,5 @@
 from io import StringIO
+import json
 from unittest.mock import patch
 
 from django.core.management import call_command
@@ -7,6 +8,9 @@ from django.test import TestCase
 from core.models import Article, Source
 from pipeline.stages.stage2_filter_tag import stage2_run
 from pipeline.stages.stage4_summarize import stage4_run
+from pipeline.management.commands.show_article import _fmt_article
+from pipeline.utils.brave import search_news
+from pipeline.utils.translate import translate_to_en
 
 
 class PipelineSelectionTests(TestCase):
@@ -53,3 +57,82 @@ class PipelineCommandTests(TestCase):
                      no_refine=True, stdout=StringIO())
         stage4.assert_called_once_with("transit", max_per_subtopic=4,
                                        relevance_min=0.75, confidence_min=0.8, refine=False)
+
+    @patch("pipeline.stages.stage1_discovery.search_news")
+    @patch("pipeline.stages.stage2_filter_tag._call_gpt")
+    @patch("pipeline.stages.stage3_translate.detect_lang")
+    @patch("pipeline.stages.stage3_translate.translate_to_en")
+    @patch("pipeline.stages.stage4_summarize._call_llm")
+    @patch("pipeline.stages.stage4_summarize.refine_ao")
+    def test_complete_command_saves_source_linked_briefs(
+        self, refine, summarize, translate, detect, label, search
+    ):
+        search.return_value = [
+            {"url": f"https://example.org/{i}", "title": title, "snippet": snippet}
+            for i, (title, snippet) in enumerate([
+                ("Avances en transporte", "La ciudad anuncia nuevas rutas de autobús."),
+                ("Bus network expands", "A regional agency adds service to the east side."),
+                ("Transit funding vote", "The council approves a new funding measure."),
+                ("Budget plan released", "Officials publish a five-year capital plan."),
+            ])
+        ]
+        label.return_value = [
+            {"relevance": 0.9, "confidence": 0.9, "bias_label": "NEUTRAL", "subtopic": subtopic}
+            for subtopic in ("Network expansion", "Network expansion", "Funding", "Funding")
+        ]
+        detect.side_effect = lambda text: "es" if "avances" in text else "en"
+        translate.return_value = ("Transport advances", "The city announces new bus routes.")
+        summarize.side_effect = lambda topic, subtopic, items, prompt: {
+            "quick_summary": f"A brief on {subtopic}.",
+            "facts": [{"label": "A", "text": items[0]["snippet"], "sources": [1]}],
+            "arguments": [],
+            "opinions": [],
+        }
+        refine.side_effect = lambda **kwargs: kwargs["data"]
+
+        output = StringIO()
+        call_command("run_topic", topic="transport", stdout=output)
+        report = json.loads(output.getvalue())
+
+        self.assertEqual(report["stage1"]["persisted"], 4)
+        self.assertEqual(report["stage3"]["translated"], 1)
+        self.assertEqual(report["stage4"]["created"], 2)
+        self.assertEqual(Article.objects.count(), 2)
+        self.assertEqual(refine.call_count, 2)
+        for article in Article.objects.all():
+            self.assertEqual(len(article.structured_content["sources"]), 2)
+            self.assertIn("https://example.org/", _fmt_article(article))
+
+
+class BraveAdapterTests(TestCase):
+    @patch("pipeline.utils.brave.BRAVE_KEY", "test-key")
+    @patch("pipeline.utils.brave.httpx.Client")
+    def test_news_response_is_normalized(self, client_class):
+        client = client_class.return_value.__enter__.return_value
+        client.get.return_value.status_code = 200
+        client.get.return_value.json.return_value = {
+            "results": [{"title": "A headline", "url": "https://example.org/story",
+                         "description": "A search snippet"}]
+        }
+
+        results = search_news("transport", count=5)
+
+        self.assertEqual(results, [{"title": "A headline", "url": "https://example.org/story",
+                                    "snippet": "A search snippet"}])
+        self.assertEqual(client.get.call_args.kwargs["headers"]["X-Subscription-Token"], "test-key")
+
+
+class TranslationAdapterTests(TestCase):
+    @patch("pipeline.utils.translate.ANTHROPIC_API_KEY", "test-key")
+    @patch("pipeline.utils.translate.ANTHROPIC_MODEL", "claude-sonnet-4-6")
+    @patch("anthropic.Anthropic")
+    def test_anthropic_translation_uses_supported_model(self, client_class):
+        client_class.return_value.messages.create.return_value.content[0].text = (
+            "English title\n\nEnglish snippet"
+        )
+
+        result = translate_to_en("Título", "Resumen")
+
+        self.assertEqual(result, ("English title", "English snippet"))
+        self.assertEqual(client_class.return_value.messages.create.call_args.kwargs["model"],
+                         "claude-sonnet-4-6")

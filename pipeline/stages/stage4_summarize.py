@@ -5,8 +5,6 @@ from core.models import Source, Article
 from openai import OpenAI as OpenAIClient
 from pipeline.stages.stage45_refine import refine_ao
 
-client = OpenAIClient(api_key=os.getenv("OPENAI_API_KEY","").strip())
-
 def _load_prompt():
     here = os.path.dirname(__file__)
     path = os.path.abspath(os.path.join(here, "..", "prompts", "summary_v3.txt"))
@@ -28,6 +26,10 @@ def _pack_items(rows: List[Dict]) -> List[Dict]:
     return packed
 
 def _call_llm(topic: str, subtopic: str, items: List[Dict], prompt: str) -> Dict:
+    api_key = os.getenv("OPENAI_API_KEY", "").strip()
+    if not api_key:
+        raise RuntimeError("Missing OPENAI_API_KEY")
+    client = OpenAIClient(api_key=api_key)
     sys = "You are a precise editor generating structured summaries. Return strictly valid JSON."
     user = (
         f"TOPIC: {topic}\nSUBTOPIC: {subtopic}\nINSTRUCTIONS:\n{prompt}\n\n"

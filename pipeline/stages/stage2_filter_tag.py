@@ -5,9 +5,6 @@ from openai import OpenAI
 from django.db import transaction
 from core.models import Source
 
-# OpenAI client (reads OPENAI_API_KEY from .env via python-dotenv in settings)
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY", "").strip())
-
 # diversity & size targets
 TARGET_MIN_SUBTOPICS = 4
 TARGET_MAX_SUBTOPICS = 7
@@ -36,7 +33,10 @@ def _build_messages(topic: str, batch: list[dict], prompt_text: str, existing: l
     ]
 
 def _call_gpt(messages):
-    # Use a fast, cheap model for labeling. If you prefer 3.5, swap the model name.
+    api_key = os.getenv("OPENAI_API_KEY", "").strip()
+    if not api_key:
+        raise RuntimeError("Missing OPENAI_API_KEY")
+    client = OpenAI(api_key=api_key)
     resp = client.chat.completions.create(
         model="gpt-4o-mini",
         messages=messages,
@@ -92,6 +92,8 @@ def stage2_run(
         print(f"[stage2] labeling batch {i} of {total_batches}…")
         msgs = _build_messages(topic, batch, prompt_text, existing_labels)
         labels = _call_gpt(msgs)
+        if not isinstance(labels, list) or len(labels) != len(batch) or not all(isinstance(lab, dict) for lab in labels):
+            raise ValueError(f"Stage 2 returned invalid labels for batch {i}")
 
         for src, lab in zip(batch, labels):
             rel = float(lab.get("relevance", 0.0))
