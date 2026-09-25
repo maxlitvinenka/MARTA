@@ -71,9 +71,7 @@ python manage.py show_article --id 1
 
 ## Current scope and limitations
 
-- This is an exploratory prototype, not a production news service. It has no public API or user interface; the `api/` package and WebSocket route are scaffolding.
 - Summaries use search snippets. Read the original articles before relying on a claim, especially when a snippet lacks context.
-- Bias, relevance, and confidence scores are heuristic model outputs. They have not been benchmarked against a labeled evaluation set.
 - The `Embedding`, `TruthVector`, and `JobRun` models reserve a schema for future work; the current command does not calculate embeddings or a truth score.
 - Results depend on live search coverage and external models. Re-running a topic can yield different results and create additional `Article` rows.
 - Sources are keyed by URL and currently belong to one topic. A URL discovered again under another topic stays associated with its first topic.
