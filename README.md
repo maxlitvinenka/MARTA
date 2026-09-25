@@ -1,7 +1,6 @@
 # M.A.R.T.A. — Modular Algorithm for Real-Time Thought Alignment
 
-**Information technology** **System Independent project**
-**Summer 2025**
+**Information technology System 
 
 I built M.A.R.T.A. to turn fragmented news-search results into a consistent, reviewable information product. Given a topic, the system collects coverage, removes near-duplicates, assesses relevance, groups related reports, translates non-English material, and generates a brief for each subtopic. Each brief separates **reported facts**, **reasoned arguments**, and **explicit opinions**, with an index back to the source URLs.
 
