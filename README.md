@@ -44,8 +44,8 @@ The output for each subtopic has a short summary plus separate `facts`, `argumen
 You need Python 3.10+, PostgreSQL with the `pgvector` extension available, a [Brave Search API](https://api.search.brave.com/) key, and an [OpenAI API](https://platform.openai.com/) key. Run M.A.R.T.A. on your own machine with keys from your own provider accounts. Those accounts cover any search, translation, and model charges. Redis is only needed if you run the optional Channels layer; the management command does not use it.
 
 ```bash
-git clone https://github.com/maxlitvinenka/Almax_marta.git
-cd Almax_marta
+git clone https://github.com/maxlitvinenka/MARTA.git
+cd MARTA
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
