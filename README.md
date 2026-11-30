@@ -1,6 +1,6 @@
 # M.A.R.T.A. — Modular Algorithm for Real-Time Thought Alignment
 
-**Information technology System 
+**Information technology system prototype**
 
 I built M.A.R.T.A. to turn fragmented news-search results into a consistent, reviewable information product. Given a topic, the system collects coverage, removes near-duplicates, assesses relevance, groups related reports, translates non-English material, and generates a brief for each subtopic. Each brief separates **reported facts**, **reasoned arguments**, and **explicit opinions**, with an index back to the source URLs.
 
@@ -41,7 +41,7 @@ The output for each subtopic has a short summary plus separate `facts`, `argumen
 
 ## Quick start
 
-You need Python 3.10+, PostgreSQL with the `pgvector` extension available, a [Brave Search API](https://api.search.brave.com/) key, and an [OpenAI API](https://platform.openai.com/) key. Live searches and model calls can incur charges. Redis is only needed if you run the optional Channels layer; the management command does not use it.
+You need Python 3.10+, PostgreSQL with the `pgvector` extension available, a [Brave Search API](https://api.search.brave.com/) key, and an [OpenAI API](https://platform.openai.com/) key. Run M.A.R.T.A. on your own machine with keys from your own provider accounts. Those accounts cover any search, translation, and model charges. Redis is only needed if you run the optional Channels layer; the management command does not use it.
 
 ```bash
 git clone https://github.com/maxlitvinenka/Almax_marta.git
@@ -52,7 +52,7 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Edit `.env` with your API keys and a fresh `DJANGO_SECRET_KEY`. You can generate a key after installing the dependencies:
+In your local `.env`, enter your own `BRAVE_API_KEY` and `OPENAI_API_KEY` for live runs. Leave `ANTHROPIC_API_KEY` unset to use OpenAI for translation. Generate a separate `DJANGO_SECRET_KEY` for your installation and paste it into the same file:
 
 ```bash
 python -c 'from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())'
